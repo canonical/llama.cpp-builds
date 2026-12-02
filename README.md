@@ -32,7 +32,7 @@ parts:
   llamacpp:
     plugin: make
     source: https://github.com/canonical/llama.cpp-builds.git
-    source-tag: v1.0.0
+    source-tag: v1.1.0          # a release that contains the Makefile
     make-parameters:
       - BACKENDS=cpu,cuda13       # all architectures
       - BACKENDS_AMD64=rocm7      # amd64 only

@@ -319,4 +319,4 @@ jobs:
       - name: Install the CPU backend with the Makefile
         run: |
           make install RELEASE="$RELEASE_TAG" REPO="$GITHUB_REPOSITORY" BACKENDS=cpu DESTDIR="$RUNNER_TEMP/out"
-          "$RUNNER_TEMP/out/cpu/bin/llama-server" --version
+          LD_LIBRARY_PATH="$RUNNER_TEMP/out/cpu/lib" "$RUNNER_TEMP/out/cpu/bin/llama-server" --version
