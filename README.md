@@ -22,6 +22,50 @@ This triggers a Github Workflow which builds and adds the artifacts one-by-one t
    LD_LIBRARY_PATH=$LD_LIBRARY_PATH:lib bin/llama-cli --help
    ```
 
+## Usage in snaps
+
+The [Makefile](Makefile) downloads the backends of a release and lays them out
+one directory per backend, for snapcraft's `make` plugin:
+
+```yaml
+parts:
+  llamacpp:
+    plugin: make
+    source: https://github.com/canonical/llama.cpp-builds.git
+    source-tag: v1.0.0
+    make-parameters:
+      - BACKENDS=cpu,cuda13       # all architectures
+      - BACKENDS_AMD64=rocm7      # amd64 only
+    build-packages: [curl]
+    organize:
+      licenses: usr/share/doc/llama.cpp
+      cpu: (component/llamacpp)
+      cuda13: (component/llamacpp-cuda)
+      rocm7: (component/llamacpp-rocm)
+
+  # Runtime dependencies, one part per component
+  llamacpp-deps:
+    plugin: nil
+    stage-packages: [libgomp1]
+    organize:
+      "*": (component/llamacpp)
+```
+
+Backends: `cpu`, `cuda12`, `cuda13`, `onemkl` (amd64), `rocm7` (amd64).
+The release is the checked-out `source-tag`. Requesting an unknown backend,
+or one not built for the target architecture, fails the build.
+
+To try it without snapcraft:
+
+```shell
+make install RELEASE=v1.0.0 BACKENDS=cpu DESTDIR=/tmp/llamacpp
+LD_LIBRARY_PATH=/tmp/llamacpp/cpu/lib /tmp/llamacpp/cpu/bin/llama-server --version
+```
+
+When the build matrix changes, update the asset table in the Makefile in the
+same pull request. After each release, CI checks that every asset in the table
+was uploaded.
+
 ## AMD64 architecture variants
 
 Ubuntu supports AMD64 architecture variants as announced in [this](https://ubuntu.com/blog/optimising-ubuntu-performance-on-amd64-architecture) blog post and discussed in [this](https://discourse.ubuntu.com/t/introducing-architecture-variants-amd64v3-now-available-in-ubuntu-25-10/71312) forum post.
