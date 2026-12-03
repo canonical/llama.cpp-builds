@@ -4,7 +4,7 @@ This repository contains a workflow to create builds of llama.cpp from the upstr
 
 ## Build
 
-To trigger a new build, the maintainers should create a new [release](https://github.com/jpm-canonical/llama.cpp-builds/releases) with a tag matching exactly a tag from the llama.cpp [releases](https://github.com/ggml-org/llama.cpp/releases).
+To trigger a new build, the maintainers should create a new [release](https://github.com/canonical/llama.cpp-builds/releases) with a tag matching exactly a tag from the llama.cpp [releases](https://github.com/ggml-org/llama.cpp/releases).
 This triggers a Github Workflow which builds and adds the artifacts one-by-one to the corresponding release.
 
 ## Usage
