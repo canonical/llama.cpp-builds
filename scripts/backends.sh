@@ -43,7 +43,7 @@ wanted() {
   echo "${BACKENDS:-},${!arch_var:-}" | tr ', ' '\n\n' | sed '/^$/d' | sort -u
 }
 
-check() {
+validate_input() {
   local backend
   [ -n "${RELEASE:-}" ] || die "cannot tell which release to use: not on a git tag; set RELEASE=<tag>"
   [ -n "$(wanted)" ] || die "no backends requested; set BACKENDS and/or BACKENDS_${ARCH^^}"
@@ -57,8 +57,8 @@ check() {
 }
 
 fetch() {
+  validate_input
   local cache="$CACHE_DIR/$RELEASE" backend file url
-  check
   echo "llama.cpp-builds $RELEASE, $ARCH: $(wanted | paste -sd " ")"
   mkdir -p "$cache"
 
@@ -76,9 +76,10 @@ fetch() {
 }
 
 install() {
-  local destdir="$1" cache="$CACHE_DIR/$RELEASE" backend dest
+  local destdir="$1" backend dest
   [ -n "$destdir" ] || die "DESTDIR is not set"
   fetch
+  local cache="$CACHE_DIR/$RELEASE"
   mkdir -p "$destdir/licenses"
 
   for backend in $(wanted); do
