@@ -293,7 +293,7 @@ jobs:
           files: ${{ env.ARTIFACT }}
 
   # Check the release against the Makefile that snaps use to download it:
-  # every asset in the Makefile's table must have been uploaded, and the
+  # the release assets must match the Makefile's table exactly, and the
   # Makefile must be able to install from the release.
   check-release:
     needs: build
@@ -305,16 +305,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Check every asset in the Makefile was uploaded
+      - name: Check the release assets match the Makefile
         run: |
           gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | sort > uploaded
           make -s assets | sort > expected
           missing=$(comm -23 expected uploaded)
+          unlisted=$(comm -13 expected uploaded)
           if [ -n "$missing" ]; then
             echo "Assets in the Makefile but not in the release:"
             echo "$missing"
-            exit 1
           fi
+          if [ -n "$unlisted" ]; then
+            echo "Assets in the release but not in the Makefile:"
+            echo "$unlisted"
+          fi
+          [ -z "$missing$unlisted" ]
 
       - name: Install the CPU backend with the Makefile
         run: |
