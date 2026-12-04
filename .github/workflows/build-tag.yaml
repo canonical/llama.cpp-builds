@@ -277,11 +277,12 @@ jobs:
 
           # Workaround: llama.cpp expects ggml shared objects in the same directory as executables
           # See issue: https://github.com/ggml-org/llama.cpp/issues/17491
+          # Only link what exists: an unmatched glob would leave a dangling link
+          # named literally e.g. "libggml-cuda*".
           pushd archive/bin/
-          ln -s ../lib/libggml-cpu* ./
-          ln -s ../lib/libggml-cuda* ./
-          ln -s ../lib/libggml-hip* ./ # For ROCm
-          ln -s ../lib/libggml-blas* ./ # For BLAS oneMKL
+          for lib in ../lib/libggml-cpu* ../lib/libggml-cuda* ../lib/libggml-hip* ../lib/libggml-blas*; do
+            [ -e "$lib" ] && ln -s "$lib" ./
+          done
           popd
 
           tar -C archive -zcvf $ARTIFACT .
@@ -290,3 +291,37 @@ jobs:
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           files: ${{ env.ARTIFACT }}
+
+  # Check the release against the Makefile that snaps use to download it:
+  # the release assets must match the Makefile's table exactly, and the
+  # Makefile must be able to install from the release.
+  check-release:
+    needs: build
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check the release assets match the Makefile
+        run: |
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | sort > uploaded
+          make -s assets | sort > expected
+          missing=$(comm -23 expected uploaded)
+          unlisted=$(comm -13 expected uploaded)
+          if [ -n "$missing" ]; then
+            echo "Assets in the Makefile but not in the release:"
+            echo "$missing"
+          fi
+          if [ -n "$unlisted" ]; then
+            echo "Assets in the release but not in the Makefile:"
+            echo "$unlisted"
+          fi
+          [ -z "$missing$unlisted" ]
+
+      - name: Install the CPU backend with the Makefile
+        run: |
+          make install RELEASE="$RELEASE_TAG" REPO="$GITHUB_REPOSITORY" BACKENDS=cpu DESTDIR="$RUNNER_TEMP/out"
+          LD_LIBRARY_PATH="$RUNNER_TEMP/out/cpu/lib" "$RUNNER_TEMP/out/cpu/bin/llama-server" --version

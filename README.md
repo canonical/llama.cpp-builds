@@ -4,7 +4,7 @@ This repository contains a workflow to create builds of llama.cpp from the upstr
 
 ## Build
 
-To trigger a new build, the maintainers should create a new [release](https://github.com/jpm-canonical/llama.cpp-builds/releases) with a tag matching exactly a tag from the llama.cpp [releases](https://github.com/ggml-org/llama.cpp/releases).
+To trigger a new build, the maintainers should create a new [release](https://github.com/canonical/llama.cpp-builds/releases) with a tag matching exactly a tag from the llama.cpp [releases](https://github.com/ggml-org/llama.cpp/releases).
 This triggers a Github Workflow which builds and adds the artifacts one-by-one to the corresponding release.
 
 ## Usage
@@ -21,6 +21,50 @@ This triggers a Github Workflow which builds and adds the artifacts one-by-one t
    ```shell
    LD_LIBRARY_PATH=$LD_LIBRARY_PATH:lib bin/llama-cli --help
    ```
+
+## Usage in snaps
+
+The [Makefile](Makefile) downloads the backends of a release and lays them out
+one directory per backend, for snapcraft's `make` plugin:
+
+```yaml
+parts:
+  llamacpp:
+    plugin: make
+    source: https://github.com/canonical/llama.cpp-builds.git
+    source-tag: v1.1.0          # a release that contains the Makefile
+    make-parameters:
+      - BACKENDS=cpu,cuda13       # all architectures
+      - BACKENDS_AMD64=rocm7      # amd64 only
+    build-packages: [curl]
+    organize:
+      licenses: usr/share/doc/llama.cpp
+      cpu: (component/llamacpp)
+      cuda13: (component/llamacpp-cuda)
+      rocm7: (component/llamacpp-rocm)
+
+  # Runtime dependencies, one part per component
+  llamacpp-deps:
+    plugin: nil
+    stage-packages: [libgomp1]
+    organize:
+      "*": (component/llamacpp)
+```
+
+The available backends, and the architectures each is built for, are listed in
+the asset table in the [Makefile](Makefile) of the release you use. The release is the checked-out `source-tag`. Requesting an unknown backend,
+or one not built for the target architecture, fails the build.
+
+To try it without snapcraft:
+
+```shell
+make install RELEASE=v1.0.0 BACKENDS=cpu DESTDIR=/tmp/llamacpp
+LD_LIBRARY_PATH=/tmp/llamacpp/cpu/lib /tmp/llamacpp/cpu/bin/llama-server --version
+```
+
+When the build matrix changes, update the asset table in the Makefile in the
+same pull request. After each release, CI checks that the release assets match
+the table.
 
 ## AMD64 architecture variants
 
