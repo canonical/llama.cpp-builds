@@ -51,8 +51,8 @@ parts:
       "*": (component/llamacpp)
 ```
 
-Backends: `cpu`, `cuda12`, `cuda13`, `onemkl` (amd64), `rocm7` (amd64).
-The release is the checked-out `source-tag`. Requesting an unknown backend,
+The available backends, and the architectures each is built for, are listed in
+the asset table in the [Makefile](Makefile) of the release you use. The release is the checked-out `source-tag`. Requesting an unknown backend,
 or one not built for the target architecture, fails the build.
 
 To try it without snapcraft:
@@ -63,8 +63,8 @@ LD_LIBRARY_PATH=/tmp/llamacpp/cpu/lib /tmp/llamacpp/cpu/bin/llama-server --versi
 ```
 
 When the build matrix changes, update the asset table in the Makefile in the
-same pull request. After each release, CI checks that every asset in the table
-was uploaded.
+same pull request. After each release, CI checks that the release assets match
+the table.
 
 ## AMD64 architecture variants
 
