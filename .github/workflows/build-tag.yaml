@@ -75,6 +75,19 @@ jobs:
                                       -DGGML_STATIC=OFF
                                       -DCMAKE_SYSTEM_NAME=Linux
                                       -DCMAKE_SYSTEM_PROCESSOR=x86_64'
+
+          #
+          # Builds with Vulkan backend
+          #
+          - name: amd64+vulkan
+            runs-on: ubuntu-24.04
+            vulkan: true
+            additional-cmake-flags: "-D GGML_VULKAN=ON"
+
+          - name: arm64+vulkan
+            runs-on: ubuntu-24.04-arm
+            vulkan: true
+            additional-cmake-flags: "-D GGML_VULKAN=ON"
           
     runs-on: ${{ matrix.jobs.runs-on }}
     steps:
@@ -122,6 +135,13 @@ jobs:
           fi
           
           sudo apt-get -qq install build-essential
+          
+          # Install Vulkan build dependencies if required. The Vulkan loader and
+          # the GPU drivers themselves are provided by the host at runtime, not
+          # bundled in the artifact.
+          if [ "${{ matrix.jobs.vulkan }}" = "true" ]; then
+            sudo apt-get -qq install libvulkan-dev glslc spirv-headers
+          fi
           
           # Update to gcc 14 - see https://github.com/ggml-org/llama.cpp/issues/17403#issuecomment-3562034750
           sudo apt-get -qq install gcc-14
@@ -282,6 +302,7 @@ jobs:
           ln -s ../lib/libggml-cuda* ./
           ln -s ../lib/libggml-hip* ./ # For ROCm
           ln -s ../lib/libggml-blas* ./ # For BLAS oneMKL
+          ln -s ../lib/libggml-vulkan* ./ # For Vulkan
           popd
 
           tar -C archive -zcvf $ARTIFACT .
