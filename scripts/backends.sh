@@ -78,7 +78,7 @@ fetch() {
     url="https://github.com/$REPO/releases/download/${RELEASE//+/%2B}/$file"
     echo "downloading $url"
     # Download to .part first, so an interrupted download is never reused
-    curl -fsSL --retry 5 --retry-delay 5 -o "$cache/$file.part" "$url"
+    wget -nv --tries=5 --waitretry=5 --retry-connrefused -O "$cache/$file.part" "$url"
     mv "$cache/$file.part" "$cache/$file"
   done
 }

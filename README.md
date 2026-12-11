@@ -36,7 +36,7 @@ parts:
     make-parameters:
       - BACKENDS=cpu,cuda13       # all architectures
       - BACKENDS_AMD64=rocm7      # amd64 only
-    build-packages: [curl]
+    build-packages: [wget]
     organize:
       licenses: usr/share/doc/llama.cpp
       cpu: (component/llamacpp)
