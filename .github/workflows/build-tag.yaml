@@ -297,7 +297,7 @@ jobs:
   # Makefile must be able to install from the release.
   check-release:
     needs: build
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     env:
       GH_TOKEN: ${{ github.token }}
       RELEASE_TAG: ${{ github.event.release.tag_name }}
