@@ -24,8 +24,7 @@ This triggers a Github Workflow which builds and adds the artifacts one-by-one t
 
 ## Usage in snaps
 
-The [Makefile](Makefile) downloads the backends of a release and lays them out
-one directory per backend, for snapcraft's `make` plugin:
+The [Makefile](Makefile) downloads the backends of a release and lays them out one directory per backend, for snapcraft's `make` plugin:
 
 ```yaml
 parts:
@@ -44,21 +43,13 @@ parts:
       rocm7: (component/llamacpp-rocm)
 ```
 
-Each backend directory is self-contained: no other part, `stage-packages` or
-dependency component is needed. The libraries a backend needs from the Ubuntu
-archive at runtime (for example `libgomp1`) are bundled into `<backend>/lib`,
-next to the `libggml-*.so` libraries.
+Each backend directory is self-contained: no other part, `stage-packages` or dependency component is needed. The libraries a backend needs from the Ubuntu archive at runtime (for example `libgomp1`) are bundled into `<backend>/lib`, next to the `libggml-*.so` libraries.
 
-Run `make install` on Ubuntu 24.04, as snapcraft does for
-`core24` snaps, and with `ARCH` matching the build machine: packages cannot be
-downloaded for another architecture.
+These libraries are downloaded from the Ubuntu archive of the machine that runs `make`, so that machine must run the same Ubuntu release as the snap's base, as snapcraft's build environment does (Ubuntu 24.04 for `core24`). `ARCH` must also match that machine: packages cannot be downloaded for another architecture.
 
-The available backends, and the architectures each is built for, are listed in
-the asset table in the [Makefile](Makefile) of the release you use. The release is the checked-out `source-tag`. Requesting an unknown backend,
-or one not built for the target architecture, fails the build.
+The available backends, and the architectures each is built for, are listed in the asset table in the [Makefile](Makefile) of the release you use. The release is the checked-out `source-tag`. Requesting an unknown backend, or one not built for the target architecture, fails the build.
 
-To try it without snapcraft, check out a release tag first, as snapcraft does,
-so that the Makefile matches the release's assets:
+To try it without snapcraft, check out a release tag first, as snapcraft does, so that the Makefile matches the release's assets:
 
 ```shell
 git checkout <release-tag>
@@ -66,9 +57,7 @@ make install BACKENDS=cpu DESTDIR=/tmp/llamacpp
 LD_LIBRARY_PATH=/tmp/llamacpp/cpu/lib /tmp/llamacpp/cpu/bin/llama-server --version
 ```
 
-When the build matrix changes, update the asset table in the Makefile in the
-same pull request. After each release, CI checks that the release assets match
-the table.
+When the build matrix changes, update the asset table in the Makefile in the same pull request. After each release, CI checks that the release assets match the table.
 
 ## AMD64 architecture variants
 
