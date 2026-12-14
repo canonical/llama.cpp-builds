@@ -321,9 +321,19 @@ jobs:
           fi
           [ -z "$missing$unlisted" ]
 
-      - name: Install the CPU backend with the Makefile
+      - name: "Test: install the CPU backend with the Makefile and check its version"
         run: |
           # The Makefile downloads the backend's runtime packages with apt
           sudo apt-get update -q
           make install RELEASE="$RELEASE_TAG" REPO="$GITHUB_REPOSITORY" BACKENDS=cpu DESTDIR="$RUNNER_TEMP/out"
-          LD_LIBRARY_PATH="$RUNNER_TEMP/out/cpu/lib" "$RUNNER_TEMP/out/cpu/bin/llama-server" --version
+
+          # The release tag is the llama.cpp version, e.g. v1.0.0 or v1.0.0+suffix,
+          # and llama-server reports e.g. "version: 1.0.0-dev (build 12359, ...)"
+          expected="${RELEASE_TAG#v}"
+          expected="${expected%%+*}"
+          version=$(LD_LIBRARY_PATH="$RUNNER_TEMP/out/cpu/lib" "$RUNNER_TEMP/out/cpu/bin/llama-server" --version 2>&1 | sed -n 's/^version: //p')
+          echo "llama-server version: $version"
+          case "$version" in
+            "$expected" | "$expected"[-\ ]*) ;;
+            *) echo "::error::llama-server reports version '$version', expected $expected"; exit 1 ;;
+          esac
